@@ -127,30 +127,23 @@ const buyData = async (req, res) => {
     return res
       .status(400)
       .json({ msg: "Insufficient balance. Kindly fund your wallet" });
-  await User.updateOne({ _id: userId }, { $inc: { balance: -amountToCharge } });
-  let message;
-  let receipt = {};
-  let isSuccess = false;
-
   let NETWORK = "";
   if (network == "1") NETWORK = "MTN";
   if (network == "2") NETWORK = "GLO";
   if (network == "3") NETWORK = "AIRTEL";
   if (network == "6") NETWORK = "9MOBILE";
-  // Checking the cost price of the data
-  let { costPrice } = await CostPrice.findOne({ network: NETWORK });
-  if (NETWORK === "MTN" && plan_type == "CG") {
-    const { costPrice: CG_COST_PRICE } = await CostPrice.findOne({
-      network: "MTN-CG",
-    });
-    costPrice = CG_COST_PRICE;
-  }
-  if (NETWORK === "MTN" && plan_type == "COUPON") {
-    const { costPrice: COUPON_COST_PRICE } = await CostPrice.findOne({
-      network: "MTN-COUPON",
-    });
-    costPrice = COUPON_COST_PRICE;
-  }
+  // Cost price is only used to record profit. Look it up BEFORE debiting and
+  // tolerate a missing row, so it can never strand a customer's money.
+  let costKey = NETWORK;
+  if (NETWORK === "MTN" && plan_type == "CG") costKey = "MTN-CG";
+  if (NETWORK === "MTN" && plan_type == "COUPON") costKey = "MTN-COUPON";
+  const costRow = await CostPrice.findOne({ network: costKey });
+  const costPrice = costRow ? costRow.costPrice : 0;
+  await User.updateOne({ _id: userId }, { $inc: { balance: -amountToCharge } });
+  let message;
+  let receipt = {};
+  let isSuccess = false;
+
   const { status, data, msg } = await BUYDATA({ ...req.body });
 
   isSuccess = status;

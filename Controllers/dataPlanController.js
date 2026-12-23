@@ -54,7 +54,7 @@ const addPlan = async (req, res) => {
     const networkNumber = { MTN: 1, GLO: 2, AIRTEL: 3, "9MOBILE": 4 };
     await dataModel.create({
       id: planId,
-      dataplan_id: toString(planId),
+      dataplan_id: String(planId),
       network: networkNumber[planNetwork],
       plan_network: planNetwork,
       plan_type: planType,
